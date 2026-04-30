@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="e61079db-553f-4f83-a8be-6b4029d308f6" >
+		<http:listener-connection host="${flights.api.listener.host}" port="${flights.api.listener.port}" />
+	</http:listener-config>
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="85cf351f-a363-4015-ba9f-76c9cd822c0f" >
+		<db:my-sql-connection host="${api.http.db.host}" port="${api.http.db.port}" user="${api.http.db.user}" password="${secure::http.secure.api.password}" database="${api.http.db.database}"/>
+	</db:config>
+	<configuration-properties doc:name="Configuration properties" doc:id="f5a56b0d-532f-49c1-845c-1ec3344bd451" file="D:\MuleSoft Properties\mule\external-secure-${env}.properties" />
+	<secure-properties:config name="Secure_Properties_Config" doc:name="Secure Properties Config" doc:id="7748241b-f981-4942-abaa-70cf0d1d97b8" file="D:\MuleSoft Properties\mule\secure-dev.properties" key="${encryption.key}" />
+	<flow name="secure_db_apiFlow" doc:id="14de4819-e10c-4c69-bad3-909c4acfd7aa" >
+		<http:listener doc:name="Listener" doc:id="0289a5b7-618a-4386-a7d9-50facf2ded03" config-ref="HTTP_Listener_config" path="${flights.api.listener.path}"/>
+		<logger level="INFO" doc:name="Logger" doc:id="8923daa0-d6f2-4172-b656-4f88fd2124a7" message="flow started"/>
+		<until-successful maxRetries="2" doc:name="Until Successful" doc:id="ff2e3b44-15d5-41b6-b742-7f043b9690f8" millisBetweenRetries="10000">
+			<db:select doc:name="Select" doc:id="d53406a1-66c9-47f1-9bf7-b7d00d235342" config-ref="Database_Config">
+				<db:sql ><![CDATA[SELECT * FROM accounts WHERE city=:cityname AND state =:statename]]></db:sql>
+				<db:input-parameters ><![CDATA[#[{cityname:attributes.queryParams.city,
+statename:attributes.queryParams.state}]]]></db:input-parameters>
+			</db:select>
+		</until-successful>
+		<ee:transform doc:name="Transform Message" doc:id="e3738729-a0ec-4f2a-b296-6a45c87f784f" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="fd996088-ef61-4e4c-8775-62521c36e914" message="flow ended"/>
+	</flow>
+</mule>

@@ -1,0 +1,15 @@
+#listener-configuration
+http:
+ listener:
+   host:"localhost"
+   port:"8081"
+   path:"/abcd"
+
+#database-configuration
+database:
+ listener:
+  host:"iltdb.learn.mulesoft.com"
+  port:"3306"
+  user:"mule"
+  database:"training"
+ 
